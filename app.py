@@ -122,8 +122,8 @@ def check_readd_queue(data):
     if data.isdigit():
       _, records = show_queue_old(PLAYED_QUEUE2, mode=2)
       name = records[int(data)-1]
-      data = database.db_find(EXIST_QUEUE, (name,))[0][1]
-      if data:
+      _,data,state,_ = database.db_find(EXIST_QUEUE, (name,))[0]
+      if data and state != 'ERROR':
         is_readd = True
   return data, is_readd
 

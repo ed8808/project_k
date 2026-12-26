@@ -21,20 +21,27 @@ player = mpv.MPV(fullscreen=True)
 
 def play_media(file):
   global player,mixer,mixer_vol,vocal_exist
-  mixer_vol = 0
-  player.volume = 100
-  player.play(file+'.mp4')
-  vocal_exist = os.path.exists(file+'.wav')
-  if vocal_exist:
-    #time.sleep(0.5)
-    mixer.music.load(file+'.wav')
-    mixer.music.set_volume(mixer_vol)
-    mixer.music.play()
-  player.wait_for_playback()
-  #del player
-  if vocal_exist:
-    mixer.music.stop()
-    #mixer.quit()
+
+  try:
+    mixer_vol = 0
+    player.volume = 100
+    player.play(file+'.mp4')
+
+    vocal_exist = os.path.exists(file+'.wav') and os.path.getsize(file+'.wav')
+    if vocal_exist:
+      #time.sleep(0.5)
+      mixer.music.load(file+'.wav')
+      mixer.music.set_volume(mixer_vol)
+      mixer.music.play()
+
+    player.wait_for_playback()
+    #del player
+    if vocal_exist:
+      mixer.music.stop()
+      #mixer.quit()
+
+  except:
+    print(f"Couldn't load music")
 
 def vocal_toggle():
   global player,mixer,mixer_vol,vocal_exist
@@ -46,24 +53,34 @@ def vocal_toggle():
 
     else:
       mixer_vol=1
-      mixer.music.set_volume(0.3)
+      mixer.music.set_volume(0.5)
       player.volume = 0
 
 def repeat_video():
   global player, mixer, repeat, vocal_exist
   repeat = True
-  if player:
-    player.stop()
-  if vocal_exist:
-    mixer.music.stop()
+  try:
+    if player:
+      player.stop()
+
+    if vocal_exist:
+      mixer.music.stop()
+
+  except:
+    print(f"Couldn't stop music")
 
 def stop_video():
   global player, mixer, stop, vocal_exist
   stop = True
-  if player:
-    player.stop()
-  if vocal_exist:
-    mixer.music.stop()
+  try:
+    if player:
+      player.stop()
+
+    if vocal_exist:
+      mixer.music.stop()
+
+  except:
+    print(f"Couldn't stop music")
 
 def pause_video():
   global pause
@@ -85,6 +102,10 @@ def main():
         if os.path.exists(output_filename+'.mp4') == False:
           database.db_update(UPDATE_QUEUE, ('ERROR', id, date))
           print(f"Error: {output_filename+'.mp4'} file doesn't exist!")
+        elif os.path.getsize(output_filename+'.mp4') == 0:
+          database.db_update(UPDATE_QUEUE, ('ERROR', id, date))
+          os.remove(output_filename+'.mp4')
+          print(f"Error: {output_filename+'.mp4'} file size is zero")
         else:
           database.db_update(UPDATE_QUEUE, ('PLAYING', id, date))
           play_media(output_filename)
